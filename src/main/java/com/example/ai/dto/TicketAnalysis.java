@@ -1,13 +1,20 @@
 package com.example.ai.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 public record TicketAnalysis(
 
-        String category,
+        @NotNull
+        TicketCategory category,
 
-        String priority,
+        @NotNull
+        TicketPriority priority,
 
+        @NotBlank
         String summary,
 
+        @NotBlank
         String recommendedAction
 
 ) {}
