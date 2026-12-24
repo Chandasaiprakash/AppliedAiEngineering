@@ -24,7 +24,7 @@ public class AiChatController {
     public ChatReply chat(
             @Valid @RequestBody ChatRequest request) {
 
-        String answer = aiChatService.generateResponse(
+        String answer = aiChatService.generate(
                 request.message()
         );
 

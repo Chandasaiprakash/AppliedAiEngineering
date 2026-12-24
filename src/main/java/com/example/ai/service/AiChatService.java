@@ -1,54 +1,49 @@
 package com.example.ai.service;
 
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.client.ChatClient;
+import com.example.ai.gateway.OllamaChatGateway;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Service;
 
-
 @Service
-@Slf4j
+@RequiredArgsConstructor
 public class AiChatService {
 
-    private final ChatClient chatClient;
+    private final OllamaChatGateway gateway;
 
-    public AiChatService(ChatClient.Builder builder) {
-        this.chatClient = builder.build();
-    }
+    public String generate(String prompt) {
 
-    public String generateResponse(String message) {
+        ChatResponse response = gateway.generate(prompt);
 
-        ChatResponse response = chatClient.prompt()
-                .user(message)
-                .call()
-                .chatResponse();
-
-        var generation = response.getResult();
-        var output = generation.getOutput();
-        var metadata = generation.getMetadata();
-
-        String content = output.getText();
-
-        int reasoningParts = output.getReasoning().size();
-
-        log.info("Final content length: {}",
-                content == null ? 0 : content.length());
-
-        log.info("Reasoning parts: {}", reasoningParts);
-
-        log.info("Finish reason: {}",
-                metadata.getFinishReason());
-
-        log.info("Finish category: {}",
-                metadata.getFinishReasonCategory());
-
-        if (content == null || content.isBlank()) {
+        if (response == null || response.getResult() == null) {
             throw new IllegalStateException(
-                    "LLM returned no final response. Finish reason: "
-                            + metadata.getFinishReason()
+                    "Model returned no generation"
             );
         }
 
-        return content;
+        var generation = response.getResult();
+
+        var metadata = generation.getMetadata();
+
+        if (metadata.getFinishReasonCategory()
+                == FinishReasonCategory.TRUNCATED) {
+
+            throw new IllegalStateException(
+                    "Model response was truncated"
+            );
+        }
+
+        String answer = generation.getOutput().getText();
+
+        if (answer == null || answer.isBlank()) {
+            throw new IllegalStateException(
+                    "Model returned empty content"
+            );
+        }
+
+        return answer;
     }
 }
