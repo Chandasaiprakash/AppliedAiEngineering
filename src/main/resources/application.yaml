@@ -2,6 +2,17 @@ spring:
   application:
     name: AiTestIntegration
 
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ragdb
+    username: raguser
+    password: ${DB_PASSWORD:localdev}
+    driver-class-name: org.postgresql.Driver
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
   http:
     clients:
       connect-timeout: 3s
@@ -10,16 +21,31 @@ spring:
   ai:
     model:
       chat: ollama
+      embedding: ollama
+
 
     ollama:
       base-url: http://localhost:11434
       chat:
         model: qwen3:1.7b
         think: false
-        keep-alive: 5m
+        keep-alive: 1m
         num-ctx: 2048
         num-predict: 384
         temperature: 0.2
+
+      embedding:
+        model: embeddinggemma
+        keep-alive: 1m
+        truncate: false
+
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 768
+        index-type: NONE
+        distance-type: COSINE_DISTANCE
+        max-document-batch-size: 50
 
 resilience4j:
 
@@ -60,3 +86,10 @@ management:
     web:
       exposure:
         include: health,info,metrics,prometheus
+
+  metrics:
+    distribution:
+      percentiles-histogram:
+        gen_ai:
+          client:
+            operation: true
