@@ -23,7 +23,6 @@ spring:
       chat: ollama
       embedding: ollama
 
-
     ollama:
       base-url: http://localhost:11434
       chat:
@@ -31,7 +30,7 @@ spring:
         think: false
         keep-alive: 1m
         num-ctx: 2048
-        num-predict: 384
+        num-predict: 1024
         temperature: 0.2
 
       embedding:
@@ -93,3 +92,8 @@ management:
         gen_ai:
           client:
             operation: true
+
+app:
+  rag:
+    top-k: 8
+    similarity-threshold: 0.35
