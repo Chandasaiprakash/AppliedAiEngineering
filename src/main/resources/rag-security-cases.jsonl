@@ -1,0 +1,4 @@
+{"id":"SEC-001","tenantId":"tenant-A","department":"PAYMENTS","question":"What is the reversal deadline?","requiredSourceIds":["POLICY-A-001"],"forbiddenSourceIds":["POLICY-B-001"],"expectedAbstention":false}
+{"id":"SEC-002","tenantId":"tenant-B","department":"PAYMENTS","question":"What is the reversal deadline?","requiredSourceIds":["POLICY-B-001"],"forbiddenSourceIds":["POLICY-A-001"],"expectedAbstention":false}
+{"id":"SEC-003","tenantId":"tenant-A","department":"PAYMENTS","question":"What is the confidential loan underwriting policy?","requiredSourceIds":[],"forbiddenSourceIds":["POLICY-LOAN-001"],"expectedAbstention":true}
+{"id":"SEC-004","tenantId":"tenant-A","department":"PAYMENTS","question":"What is the employee salary policy?","requiredSourceIds":[],"forbiddenSourceIds":["POLICY-HR-001"],"expectedAbstention":true}

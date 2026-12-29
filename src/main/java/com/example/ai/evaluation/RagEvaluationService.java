@@ -1,5 +1,6 @@
 package com.example.ai.evaluation;
 
+import com.example.ai.security.UserContext;
 import com.example.ai.service.RagService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.evaluation.RelevancyEvaluator;
@@ -36,13 +37,13 @@ public class RagEvaluationService {
     }
 
     public EvaluationReport evaluate(
-            String tenantId,
+            UserContext user,
             String question,
             boolean expectedAbstention
     ) {
 
         RagService.RagResult ragResult =
-                ragService.ask(tenantId, question);
+                ragService.ask(user, question);
 
         boolean actualAbstention = ragResult.abstained();
 
