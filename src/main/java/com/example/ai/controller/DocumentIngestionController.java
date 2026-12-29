@@ -1,7 +1,7 @@
 package com.example.ai.controller;
 
 import com.example.ai.dto.DocumentIngestionResponse;
-import com.example.ai.service.PdfIngestionService;
+import com.example.ai.service.DocumentIngestionService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,7 +16,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class DocumentIngestionController {
 
-    private final PdfIngestionService ingestionService;
+    private final DocumentIngestionService ingestionService;
 
     @PostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE

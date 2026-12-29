@@ -1,62 +1,52 @@
 package com.example.ai.controller;
 
 import com.example.ai.evaluation.RagEvaluationService;
+import com.example.ai.security.CurrentUserService;
+import com.example.ai.security.UserContext;
 import com.example.ai.service.RagService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/rag")
+@RequiredArgsConstructor
 public class RagController {
 
     private final RagService ragService;
     private final RagEvaluationService evaluationService;
 
-    public RagController(
-            RagService ragService,
-            RagEvaluationService evaluationService
-    ) {
-        this.ragService = ragService;
-        this.evaluationService = evaluationService;
-    }
+    private final CurrentUserService currentUserService;
 
     @PostMapping("/ask")
-    public ResponseEntity<AskResponse> ask(
-            @Valid @RequestBody AskRequest request
-    ) {
+    public AskResponse ask(
+            @Valid @RequestBody AskRequest request) {
+
+        UserContext user =
+                currentUserService.getCurrentUser();
 
         RagService.RagResult result =
                 ragService.ask(
-                        request.tenantId(),
+                        user,
                         request.question()
                 );
 
-        List<SourceReference> sources =
-                result.citationSources()
-                        .entrySet()
-                        .stream()
-                        .map(entry -> new SourceReference(
-                                entry.getKey(),
-                                entry.getValue()
-                        ))
-                        .toList();
-
-        AskResponse response = new AskResponse(
+        return new AskResponse(
                 result.answer(),
                 result.abstained(),
-                result.retrievedDocuments().size(),
-                sources
+                result.citationSources()
         );
-
-        return ResponseEntity.ok(response);
     }
+
+
 
     @PostMapping("/evaluate")
     public ResponseEntity<RagEvaluationService.EvaluationReport> evaluate(
@@ -74,8 +64,9 @@ public class RagController {
     }
 
     public record AskRequest(
-            @NotBlank String tenantId,
-            @NotBlank String question
+            @NotBlank
+            @Size(max = 2000)
+            String question
     ) {}
 
     public record EvaluateRequest(
@@ -87,8 +78,7 @@ public class RagController {
     public record AskResponse(
             String answer,
             boolean abstained,
-            int retrievedDocumentCount,
-            List<SourceReference> availableSources
+            Map<String, String> sources
     ) {}
 
     public record SourceReference(

@@ -1,5 +1,6 @@
 package com.example.ai.service;
 
+import com.example.ai.security.UserContext;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
@@ -58,12 +59,12 @@ public class RagService {
         }
     }
 
-    public RagResult ask(String tenantId, String question) {
+    public RagResult ask( UserContext user, String question) {
 
-        validateInput(tenantId, question);
+        validateInput(user, question);
 
         List<Document> retrievedDocuments =
-                retrieveDocuments(tenantId, question);
+                retrieveDocuments(user, question);
 
         if (retrievedDocuments.isEmpty()) {
             return new RagResult(
@@ -114,29 +115,37 @@ public class RagService {
     }
 
     private List<Document> retrieveDocuments(
-            String tenantId,
-            String question
-    ) {
-        /*
-         * Every ingested document must contain tenantId metadata.
-         * This metadata filter must be applied during retrieval,
-         * not after documents have already been returned.
-         */
-        var tenantFilter = new FilterExpressionBuilder()
-                .eq("tenant_id", tenantId)
-                .build();
+            UserContext user,
+            String question) {
 
-        SearchRequest searchRequest = SearchRequest.builder()
+        FilterExpressionBuilder f =
+                new FilterExpressionBuilder();
+
+        var accessFilter = f.and(
+                f.eq("tenant_id", user.tenantId()),
+
+                f.and(
+                        f.eq("department", user.department()),
+
+                        f.and(
+                                f.eq("is_active", true),
+
+                                f.and(
+                                        f.eq("document_status", "APPROVED"),
+                                        f.eq("classification", "INTERNAL")
+                                )
+                        )
+                )
+        ).build();
+
+        SearchRequest request = SearchRequest.builder()
                 .query(question)
                 .topK(topK)
                 .similarityThreshold(similarityThreshold)
-                .filterExpression(tenantFilter)
+                .filterExpression(accessFilter)
                 .build();
 
-        List<Document> documents =
-                vectorStore.similaritySearch(searchRequest);
-
-        return documents == null ? List.of() : List.copyOf(documents);
+        return vectorStore.similaritySearch(request);
     }
 
     private String buildContext(
@@ -187,9 +196,9 @@ public class RagService {
     }
 
 
-    private void validateInput(String tenantId, String question) {
+    private void validateInput(UserContext tenantId, String question) {
 
-        if (tenantId == null || tenantId.isBlank()) {
+        if (tenantId == null ) {
             throw new IllegalArgumentException("Tenant ID is required");
         }
 

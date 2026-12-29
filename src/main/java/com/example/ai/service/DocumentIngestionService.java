@@ -24,7 +24,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
-public class PdfIngestionService {
+public class DocumentIngestionService {
 
     private static final long MAX_FILE_SIZE =
             10 * 1024 * 1024;
@@ -41,7 +41,7 @@ public class PdfIngestionService {
 
     private final TokenTextSplitter splitter;
 
-    public PdfIngestionService(
+    public DocumentIngestionService(
             VectorStore vectorStore,
             TokenTextSplitter splitter) {
 
