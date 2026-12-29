@@ -1,6 +1,9 @@
 package com.example.ai.service;
 
 import com.example.ai.dto.DocumentIngestionResponse;
+import com.example.ai.security.UserContext;
+import com.example.ai.security.TenantDatabaseExecutor;
+import static com.example.ai.constants.DocumentMetadata.*;
 
 import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
@@ -29,7 +32,6 @@ public class DocumentIngestionService {
     private static final long MAX_FILE_SIZE =
             10 * 1024 * 1024;
 
-    private static final String TENANT_ID = "local-dev";
 
     private static final String EMBEDDING_MODEL =
             "embeddinggemma";
@@ -38,20 +40,26 @@ public class DocumentIngestionService {
             "token-400-overlap-60-v1";
 
     private final VectorStore vectorStore;
+    private final TenantDatabaseExecutor tenantDb;
 
     private final TokenTextSplitter splitter;
 
     public DocumentIngestionService(
             VectorStore vectorStore,
-            TokenTextSplitter splitter) {
+            TokenTextSplitter splitter, TenantDatabaseExecutor tenantDb) {
+        this.tenantDb = tenantDb;
 
         this.vectorStore = vectorStore;
         this.splitter = splitter;
     }
 
     public DocumentIngestionResponse ingest(
-            MultipartFile file) throws IOException {
+            MultipartFile file, UserContext user) throws IOException {
 
+        // Only a trusted publisher can attest to a reviewed internal PDF.
+        if (!user.authorities().containsAll(Set.of("SCOPE_rag.write", "SCOPE_rag.publish"))) {
+            throw new org.springframework.security.access.AccessDeniedException("Publication requires write and publish");
+        }
         // 1. Validate uploaded file
         validatePdf(file);
 
@@ -65,7 +73,7 @@ public class DocumentIngestionService {
 
         // 2. Generate deterministic document ID
         String documentId = sha256(
-                TENANT_ID + ":" + sha256(fileBytes)
+                user.tenantId().length() + ":" + user.tenantId() + user.department() + ":" + sha256(fileBytes)
         );
 
         // 3. Create Spring Resource
@@ -108,9 +116,13 @@ public class DocumentIngestionService {
             Map<String, Object> metadata =
                     new HashMap<>(page.getMetadata());
 
-            metadata.put("document_id", documentId);
-            metadata.put("tenant_id", TENANT_ID);
-            metadata.put("source", fileName);
+            metadata.put(DOCUMENT_ID, documentId);
+            metadata.put(TENANT_ID, user.tenantId());
+            metadata.put(DEPARTMENT, user.department());
+            metadata.put(IS_ACTIVE, true);
+            metadata.put(STATUS, "APPROVED");
+            metadata.put(CLASSIFICATION, "INTERNAL");
+            metadata.put(SOURCE, fileName);
             metadata.put("embedding_model", EMBEDDING_MODEL);
             metadata.put("chunking_version", CHUNKING_VERSION);
             metadata.put("ingested_at", Instant.now().toString());
@@ -145,7 +157,7 @@ public class DocumentIngestionService {
                 assignStableIds(chunks, documentId, fileName);
 
         // 8. Generate embeddings and store in pgvector
-        vectorStore.add(stableChunks);
+        tenantDb.write(user, () -> vectorStore.add(stableChunks));
 
         return new DocumentIngestionResponse(
                 documentId,
@@ -185,7 +197,7 @@ public class DocumentIngestionService {
                     )
                     .getAndIncrement();
 
-            String rawKey = TENANT_ID + ":" +
+            String rawKey =
                     documentId + ":" +
                     CHUNKING_VERSION + ":" +
                     pageNumber + ":" +
@@ -195,7 +207,7 @@ public class DocumentIngestionService {
                     rawKey.getBytes(StandardCharsets.UTF_8)
             ).toString();
 
-            metadata.put("source", fileName);
+            metadata.put(SOURCE, fileName);
             metadata.put("chunk_index", result.size());
             metadata.put("page_chunk_index", pageChunkIndex);
 

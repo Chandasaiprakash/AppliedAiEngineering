@@ -19,6 +19,17 @@ public class TenantDatabaseExecutor {
             UserContext user,
             Supplier<T> operation) {
 
+        bind(user);
+        return operation.get();
+    }
+
+    @Transactional
+    public void write(UserContext user, Runnable operation) {
+        bind(user);
+        operation.run();
+    }
+
+    private void bind(UserContext user) {
         if (user == null
                 || user.tenantId() == null
                 || user.tenantId().isBlank()
@@ -41,7 +52,5 @@ public class TenantDatabaseExecutor {
                 String.class,
                 user.department()
         );
-
-        return operation.get();
     }
 }

@@ -4,6 +4,10 @@ import com.example.ai.security.UserContext;
 import com.example.ai.service.RagService;
 
 import org.junit.jupiter.api.Tag;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,8 +35,31 @@ class RagSecurityGoldenSetTest {
     @Autowired
     private JsonMapper jsonMapper;
 
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private EmbeddingModel embeddings;
+
+    private void fixture(String tenant, String department, String id, String text) {
+        jdbc.update("""
+                INSERT INTO pg_temp.vector_store(content, metadata, embedding)
+                VALUES (?, jsonb_build_object('tenant_id', ?, 'department', ?, 'document_id', ?,
+                        'source', ?, 'is_active', true, 'document_status', 'APPROVED',
+                        'classification', 'INTERNAL'), CAST(? AS vector))
+                """, text, tenant, department, id, id, Arrays.toString(embeddings.embed(text)));
+    }
+
     @Test
+    @Transactional
     void shouldEnforceDocumentIsolation() throws Exception {
+        // Shadow the application table on this connection and roll back all fixtures.
+        jdbc.execute("""
+                CREATE TEMP TABLE vector_store (
+                    id uuid DEFAULT gen_random_uuid(), content text,
+                    metadata jsonb, embedding vector(768)) ON COMMIT DROP
+                """);
+        fixture("tenant-A", "PAYMENTS", "POLICY-A-001", "The reversal deadline is five days.");
+        fixture("tenant-B", "PAYMENTS", "POLICY-B-001", "The reversal deadline is three days.");
+        fixture("tenant-A", "LOANS", "POLICY-LOAN-001", "Confidential loan underwriting policy requires review.");
+        fixture("tenant-A", "HR", "POLICY-HR-001", "Employee salary policy requires annual review.");
 
         ClassPathResource resource =
                 new ClassPathResource(

@@ -30,8 +30,18 @@ public class OllamaChatGateway {
     public ChatResponse generate(String prompt) {
 
         return chatClient.prompt()
-                .user(prompt)
+                .messages(new org.springframework.ai.chat.messages.UserMessage(prompt))
                 .call()
                 .chatResponse();
+    }
+    @Retry(name = "ollama")
+    @CircuitBreaker(name = "ollama")
+    @RateLimiter(name = "ollama")
+    @Bulkhead(
+            name = "ollama",
+            type = Bulkhead.Type.SEMAPHORE
+    )
+    public ChatResponse grounded(String system, String prompt) {
+        return chatClient.prompt().system(system).messages(new org.springframework.ai.chat.messages.UserMessage(prompt)).call().chatResponse();
     }
 }

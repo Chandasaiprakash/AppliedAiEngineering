@@ -37,11 +37,6 @@ public class LightweightReranker {
 
         Set<String> queryTerms = tokenize(query);
 
-        if (queryTerms.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "No searchable query terms"
-            );
-        }
 
         List<ScoredChunk> scored = candidates.stream()
                 .map(candidate -> new ScoredChunk(
@@ -56,9 +51,6 @@ public class LightweightReranker {
                         Comparator.comparingDouble(
                                         ScoredChunk::score
                                 ).reversed()
-                                .thenComparing(
-                                        s -> s.chunk().chunkId()
-                                )
                 )
                 .limit(topK)
                 .toList();
@@ -95,7 +87,7 @@ public class LightweightReranker {
 
         Set<String> documentTerms = tokenize(content);
 
-        if (documentTerms.isEmpty()) {
+        if (queryTerms.isEmpty() || documentTerms.isEmpty()) {
             return 0.0;
         }
 

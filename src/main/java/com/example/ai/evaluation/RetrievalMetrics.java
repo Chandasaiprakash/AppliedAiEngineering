@@ -4,6 +4,7 @@ import org.springframework.ai.document.Document;
 
 import java.util.List;
 import java.util.Set;
+import com.example.ai.constants.DocumentMetadata;
 
 public class RetrievalMetrics {
 
@@ -63,13 +64,6 @@ public class RetrievalMetrics {
     }
 
     private String extractSourceId(Document document) {
-
-        Object sourceId = document.getMetadata().get("sourceId");
-
-        if (sourceId == null) {
-            sourceId = document.getMetadata().get("documentId");
-        }
-
-        return sourceId == null ? "" : sourceId.toString();
+        return DocumentMetadata.sourceId(document.getMetadata());
     }
 }

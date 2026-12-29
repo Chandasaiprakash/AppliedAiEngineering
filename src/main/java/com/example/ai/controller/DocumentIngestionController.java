@@ -17,6 +17,7 @@ import java.io.IOException;
 public class DocumentIngestionController {
 
     private final DocumentIngestionService ingestionService;
+    private final com.example.ai.security.CurrentUserService users;
 
     @PostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
@@ -25,6 +26,6 @@ public class DocumentIngestionController {
             @RequestPart("file") MultipartFile file)
             throws IOException {
 
-        return ingestionService.ingest(file);
+        return ingestionService.ingest(file, users.getCurrentUser());
     }
 }

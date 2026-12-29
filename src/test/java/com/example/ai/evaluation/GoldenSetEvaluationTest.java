@@ -1,6 +1,10 @@
 package com.example.ai.evaluation;
 
 import com.example.ai.service.RagService;
+import com.example.ai.service.RetrievalStrategy;
+import com.example.ai.security.UserContext;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,10 +25,12 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
+@SpringBootTest(properties = "resilience4j.ratelimiter.instances.ollama.limitForPeriod=1000")
 @Tag("rag-golden")
 class GoldenSetEvaluationTest {
 
+    @Value("${app.rag.evaluation.tenant-id:local-dev}") private String tenantId;
+    @Value("${app.rag.evaluation.department:PAYMENTS}") private String department;
     private static final int K = 5;
 
     private static final Pattern CITATION_PATTERN =
@@ -40,6 +46,34 @@ class GoldenSetEvaluationTest {
     @Autowired
     private JsonMapper jsonMapper;
 
+
+    @Autowired private RetrievalStrategy search;
+
+    @ParameterizedTest
+    @EnumSource(RetrievalStrategy.Mode.class)
+    void benchmarkRetrieval(RetrievalStrategy.Mode mode) throws IOException {
+        var user = new UserContext("test", tenantId, department, Set.of("SCOPE_rag.read"));
+        var cases = loadGoldenCases().stream()
+                .filter(c -> c.relevantSourceIds() != null && !c.relevantSourceIds().isEmpty())
+                .toList();
+        assertThat(cases).isNotEmpty();
+        double precision = 0, recall = 0, mrr = 0;
+        var times = new ArrayList<Long>();
+        for (var c : cases) {
+            long start = System.nanoTime();
+            var docs = search.retrieve(user, c.question(), K, mode);
+            times.add(System.nanoTime() - start);
+            var score = retrievalMetrics.evaluate(docs, Set.copyOf(c.relevantSourceIds()), K);
+            precision += score.precisionAtK();
+            recall += score.recallAtK();
+            mrr += score.reciprocalRank();
+        }
+        times.sort(Long::compare);
+        int n = cases.size();
+        System.out.printf("%s n=%d precision@5=%.3f recall@5=%.3f MRR=%.3f p95=%.1f ms%n",
+                mode, n, precision/n, recall/n, mrr/n, times.get((int)Math.ceil(n * .95)-1)/1e6);
+        assertThat(recall).as("No expected sources found for %s", mode).isPositive();
+    }
 
     @Test
     void shouldEvaluateGoldenDataset() throws IOException {
@@ -67,7 +101,7 @@ class GoldenSetEvaluationTest {
 
             // 1. Execute the actual RAG pipeline.
             RagService.RagResult result = ragService.ask(
-                    tenantId,
+                    new com.example.ai.security.UserContext("test", tenantId, department, Set.of("SCOPE_rag.read")),
                     testCase.question()
             );
 

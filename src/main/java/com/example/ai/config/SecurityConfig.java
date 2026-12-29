@@ -38,6 +38,8 @@ public class SecurityConfig {
                                 "/api/rag/ask",
                                 "/api/v1/knowledge/search",
                                 "/api/v1/knowledge/hybrid-search",
+                                "/api/v1/knowledge/advanced-search",
+                                "/api/v1/knowledge/hybridask",
                                 "/api/v1/knowledge/ask"
                         )
                         .hasAuthority("SCOPE_rag.read")
@@ -47,6 +49,10 @@ public class SecurityConfig {
                                 "/api/v1/knowledge/documents"
                         )
                         .hasAuthority("SCOPE_rag.write")
+
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ai/chat", "/api/v1/ai/stream",
+                                "/api/v1/tickets/analyze", "/api/v1/embeddings/similarity")
+                        .hasAuthority("SCOPE_ai.use")
 
                         .requestMatchers("/api/rag/evaluate")
                         .hasAuthority("SCOPE_rag.evaluate")
