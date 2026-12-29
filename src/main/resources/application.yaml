@@ -97,3 +97,6 @@ app:
   rag:
     top-k: 8
     similarity-threshold: 0.35
+
+    evaluation:
+      tenant-id: local-dev
