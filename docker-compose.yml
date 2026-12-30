@@ -6,8 +6,8 @@ services:
 
     environment:
       POSTGRES_DB: ragdb
-      POSTGRES_USER: raguser
-      POSTGRES_PASSWORD: localdev
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
 
     ports:
       - "5432:5432"
@@ -23,5 +23,24 @@ services:
       timeout: 5s
       retries: 5
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    container_name: rag-keycloak
+
+    command: start-dev
+
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+
+      JAVA_OPTS_KC_HEAP: "-Xms128m -Xmx512m"
+
+    ports:
+      - "127.0.0.1:8081:8080"
+
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+
 volumes:
   pgvector_data:
+  keycloak_data:
