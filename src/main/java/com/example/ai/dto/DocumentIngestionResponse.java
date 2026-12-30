@@ -1,15 +1,6 @@
 package com.example.ai.dto;
 
-public record DocumentIngestionResponse(
+import java.util.UUID;
 
-        String documentId,
-
-        String fileName,
-
-        int pageCount,
-
-        int chunkCount,
-
-        String status
-
-) {}
+public record DocumentIngestionResponse(UUID jobId, String documentId, String fileName,
+                                        String status, int attempts, int chunkCount) {}

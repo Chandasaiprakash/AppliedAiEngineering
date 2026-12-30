@@ -4,7 +4,7 @@ Java 21, Spring AI, Ollama and PostgreSQL with pgvector. The default service use
 
 ## Local setup
 
-1. Install pgvector on PostgreSQL. Create the configured local database and role and enable the vector extension. Spring AI initializes the table on startup. Allow the bootstrap role to create the required schema objects.
+1. Start the configured local PostgreSQL and Kafka services with `docker compose up -d postgres kafka`. See [Day 13](DAY13.md) for the asynchronous upload protocol and failure drills.
 2. Run `ollama pull qwen3:1.7b` and `ollama pull embeddinggemma`. Start Ollama.
 3. Set `JWT_ISSUER_URI` to your actual issuer. Tokens need audience `enterprise-ai-copilot`. Knowledge requests require nonblank `sub`, `tenant_id` and `department` claims.
 4. Run `.\mvnw.cmd spring-boot:run` on Windows or `sh mvnw spring-boot:run` on Linux. Check `GET /actuator/health`.
