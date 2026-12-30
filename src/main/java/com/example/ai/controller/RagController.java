@@ -1,6 +1,7 @@
 package com.example.ai.controller;
 
 import com.example.ai.evaluation.RagEvaluationService;
+import com.example.ai.evaluation.EvaluationReport;
 import com.example.ai.security.CurrentUserService;
 import com.example.ai.security.UserContext;
 import com.example.ai.service.RagService;
@@ -49,13 +50,13 @@ public class RagController {
 
 
     @PostMapping("/evaluate")
-    public ResponseEntity<RagEvaluationService.EvaluationReport> evaluate(
+    public ResponseEntity<EvaluationReport> evaluate(
             @Valid @RequestBody EvaluateRequest request
     ) {
 
-        RagEvaluationService.EvaluationReport report =
+        EvaluationReport report =
                 evaluationService.evaluate(
-                        request.tenantId(),
+                        currentUserService.getCurrentUser(),
                         request.question(),
                         request.expectedAbstention()
                 );
@@ -70,8 +71,7 @@ public class RagController {
     ) {}
 
     public record EvaluateRequest(
-            @NotBlank String tenantId,
-            @NotBlank String question,
+            @NotBlank @Size(max = 2000) String question,
             boolean expectedAbstention
     ) {}
 

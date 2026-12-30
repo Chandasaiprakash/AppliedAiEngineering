@@ -103,7 +103,9 @@ management:
 
 app:
   rag:
-    top-k: 8
+    strategy: HYBRID
+    context-chars: 3200
+    top-k: 5
     similarity-threshold: 0.35
 
     evaluation:

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class RagEvaluationService {
+public class RagEvaluationService implements RagEvaluationRunner {
 
     private final RagService ragService;
     private final RelevancyEvaluator relevancyEvaluator;
@@ -62,7 +62,7 @@ public class RagEvaluationService {
             EvaluationRequest evaluationRequest =
                     new EvaluationRequest(
                             question,
-                            ragResult.retrievedDocuments(),
+                            ragResult.evidence(),
                             ragResult.answer()
                     );
 
@@ -96,7 +96,6 @@ public class RagEvaluationService {
                 question,
                 ragResult.answer(),
                 ragResult.retrievedDocuments().size(),
-                ragResult.retrievedDocuments(),
                 expectedAbstention,
                 actualAbstention,
                 abstentionCorrect,
@@ -108,24 +107,6 @@ public class RagEvaluationService {
         );
     }
 
-    public record EvaluationReport(
-            String question,
-            String answer,
-            int retrievedDocumentCount,
-            List<Document> retrievedDocuments,
-            boolean expectedAbstention,
-            boolean actualAbstention,
-            boolean abstentionCorrect,
-            boolean relevanceEvaluated,
-            boolean answerRelevant,
-            boolean citationsValid,
-            boolean passed,
-            List<SourceReference> retrievedSources
-    ) {
-        public EvaluationReport {
-            retrievedSources = List.copyOf(retrievedSources);
-        }
-    }
 
     public record SourceReference(
             String citationId,

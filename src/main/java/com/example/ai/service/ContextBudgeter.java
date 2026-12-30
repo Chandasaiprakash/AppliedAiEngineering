@@ -1,6 +1,6 @@
 package com.example.ai.service;
 
-import com.example.ai.dto.RerankedChunk;
+import org.springframework.ai.document.Document;
 
 import org.springframework.stereotype.Component;
 
@@ -12,8 +12,8 @@ import java.util.Set;
 @Component
 public class ContextBudgeter {
 
-    public List<RerankedChunk> select(
-            List<RerankedChunk> rankedChunks,
+    public List<Document> select(
+            List<Document> rankedChunks,
             int maximumCharacters) {
 
         if (maximumCharacters <= 0) {
@@ -22,21 +22,21 @@ public class ContextBudgeter {
             );
         }
 
-        List<RerankedChunk> selected = new ArrayList<>();
+        List<Document> selected = new ArrayList<>();
 
         Set<String> seenChunkIds = new HashSet<>();
 
         int currentLength = 0;
 
-        for (RerankedChunk chunk : rankedChunks) {
+        for (Document chunk : rankedChunks) {
 
             // Prevent duplicate chunk inclusion.
-            if (!seenChunkIds.add(chunk.chunkId())) {
+            if (!seenChunkIds.add(chunk.getId())) {
                 continue;
             }
 
             int requiredLength =
-                    chunk.content().length();
+                    chunk.getText().length() + 12;
 
             if (currentLength + requiredLength >
                     maximumCharacters) {
