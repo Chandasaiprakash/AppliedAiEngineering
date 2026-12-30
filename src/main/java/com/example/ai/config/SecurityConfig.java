@@ -30,6 +30,9 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        .requestMatchers(HttpMethod.GET, "/api/v1/knowledge/documents/jobs/*")
+                        .hasAuthority("SCOPE_rag.read")
+
                         .requestMatchers("/actuator/health")
                         .permitAll()
 

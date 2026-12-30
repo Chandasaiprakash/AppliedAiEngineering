@@ -2,14 +2,13 @@ package com.example.ai.service;
 
 import com.example.ai.dto.DocumentIngestionResponse;
 import com.example.ai.security.UserContext;
-import com.example.ai.security.TenantDatabaseExecutor;
 import static com.example.ai.constants.DocumentMetadata.*;
 
 import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
 import org.springframework.ai.reader.pdf.config.PdfDocumentReaderConfig;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
-import org.springframework.ai.vectorstore.VectorStore;
+
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -39,17 +38,11 @@ public class DocumentIngestionService {
     private static final String CHUNKING_VERSION =
             "token-400-overlap-60-v1";
 
-    private final VectorStore vectorStore;
-    private final TenantDatabaseExecutor tenantDb;
-
+    private final IngestionJobs jobs;
     private final TokenTextSplitter splitter;
 
-    public DocumentIngestionService(
-            VectorStore vectorStore,
-            TokenTextSplitter splitter, TenantDatabaseExecutor tenantDb) {
-        this.tenantDb = tenantDb;
-
-        this.vectorStore = vectorStore;
+    public DocumentIngestionService(IngestionJobs jobs, TokenTextSplitter splitter) {
+        this.jobs = jobs;
         this.splitter = splitter;
     }
 
@@ -61,7 +54,12 @@ public class DocumentIngestionService {
             throw new org.springframework.security.access.AccessDeniedException("Publication requires write and publish");
         }
         // 1. Validate uploaded file
-        validatePdf(file);
+        try {
+            validatePdf(file);
+        } catch (IllegalArgumentException ex) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
+        }
 
         String fileName = StringUtils.cleanPath(
                 Objects.requireNonNull(
@@ -76,6 +74,10 @@ public class DocumentIngestionService {
                 user.tenantId().length() + ":" + user.tenantId() + user.department() + ":" + sha256(fileBytes)
         );
 
+        return jobs.enqueue(user, documentId, fileName, fileBytes);
+    }
+
+    List<Document> extract(byte[] fileBytes, String fileName, String documentId, UserContext user) {
         // 3. Create Spring Resource
         Resource resource = new ByteArrayResource(fileBytes) {
 
@@ -153,19 +155,7 @@ public class DocumentIngestionService {
         }
 
         // 7. Assign stable IDs to chunks
-        List<Document> stableChunks =
-                assignStableIds(chunks, documentId, fileName);
-
-        // 8. Generate embeddings and store in pgvector
-        tenantDb.write(user, () -> vectorStore.add(stableChunks));
-
-        return new DocumentIngestionResponse(
-                documentId,
-                fileName,
-                pages.size(),
-                stableChunks.size(),
-                "INGESTED"
-        );
+        return assignStableIds(chunks, documentId, fileName);
     }
 
     private List<Document> assignStableIds(
