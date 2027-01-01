@@ -42,7 +42,7 @@ public class KnowledgeTools {
             if (source.isBlank()) source = doc.getId();
             String page = Objects.toString(doc.getMetadata().get(DocumentMetadata.PAGE_NUMBER), null);
             String label = request.addSource(page == null ? source : source + " (p. " + page + ")");
-            evidence.add(new KnowledgeEvidence(label, source, page, doc.getText()));
+            evidence.add(new KnowledgeEvidence(label, source, page, "[" + label + "] " + doc.getText()));
         }
         return new KnowledgeSearchResult(evidence.isEmpty() ? "NO_EVIDENCE" : "FOUND", evidence);
     }
