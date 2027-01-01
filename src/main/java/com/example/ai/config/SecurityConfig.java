@@ -54,7 +54,8 @@ public class SecurityConfig {
                         .hasAuthority("SCOPE_rag.write")
 
                         .requestMatchers(HttpMethod.POST, "/api/v1/ai/chat", "/api/v1/ai/stream",
-                                "/api/v1/tickets/analyze", "/api/v1/embeddings/similarity")
+                                "/api/v1/tickets/analyze", "/api/v1/embeddings/similarity",
+                                "/api/v1/agents/banking/ask")
                         .hasAuthority("SCOPE_ai.use")
 
                         .requestMatchers("/api/rag/evaluate")

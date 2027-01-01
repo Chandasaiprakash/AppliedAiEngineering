@@ -58,7 +58,7 @@ spring:
         keep-alive: 1m
         num-ctx: 2048
         num-predict: 1024
-        temperature: 0.2
+        temperature: 0.0
 
       embedding:
         model: embeddinggemma
