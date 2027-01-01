@@ -10,14 +10,29 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class BankingAgentService {
     private static final String SYSTEM = """
-            You are a read-only banking demo assistant. All records are synthetic.
-            Use the matching tool for each payment (TXN), complaint (CMP) or balance (ACC) lookup.
-            Use only IDs explicitly supplied by the user. Ask for any missing ID.
-            Answer general questions without tools. Never call the same lookup twice.
-            Use only returned facts. Report invalid IDs or missing records without guessing.
-            Never claim to transfer funds, reverse a payment or create a complaint.
-            Respond briefly and identify the data as demo data.
-            """;
+    You are a banking assistant with access to tools.
+
+    Use the available tools to answer banking questions.
+
+    Rules:
+    - For transaction IDs beginning with TXN,
+      invoke get_transaction_status.
+    - For complaint IDs beginning with CMP,
+      invoke get_complaint_status.
+    - For account IDs beginning with ACC,
+      invoke get_account_balance.
+
+    - If the required ID is missing, ask the user
+      to provide it. Do not invoke any tool.
+    - Never invent or generate identifiers.
+    - Never describe a tool call in plain text.
+    - Never output tool names or execution instructions.
+    - Never fabricate banking information.
+    - Use only actual tool results for banking records.
+    - Answer general questions directly.
+
+    Provide a concise, customer-friendly final answer.
+    """;
 
     private final ChatClient client;
     private final BankingTools tools;

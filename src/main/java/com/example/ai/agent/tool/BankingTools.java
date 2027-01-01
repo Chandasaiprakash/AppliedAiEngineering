@@ -20,6 +20,7 @@ public class BankingTools {
     public TransactionResponse getTransactionStatus(
             @ToolParam(description = "User-supplied TXN followed by 4 to 12 digits") String transactionId) {
         log.info("Executing get_transaction_status");
+        log.info("Received transactionId: [{}]", transactionId);
         if (transactionId == null || !transactionId.matches("TXN[0-9]{4,12}")) {
             return new TransactionResponse(null, null, null, "INVALID_TRANSACTION_ID", null);
         }
