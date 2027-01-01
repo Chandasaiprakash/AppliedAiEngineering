@@ -1,5 +1,6 @@
 package com.example.ai.config;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -30,6 +31,8 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        .dispatcherTypeMatchers(DispatcherType.ERROR)
+                        .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/knowledge/documents/jobs/*")
                         .hasAuthority("SCOPE_rag.read")
 
@@ -56,6 +59,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/ai/chat", "/api/v1/ai/stream",
                                 "/api/v1/tickets/analyze", "/api/v1/embeddings/similarity",
                                 "/api/v1/agents/banking/ask")
+                        .hasAuthority("SCOPE_ai.use")
+
+                        .requestMatchers(HttpMethod.POST, "/api/v1/agents/ask")
                         .hasAuthority("SCOPE_ai.use")
 
                         .requestMatchers("/api/rag/evaluate")

@@ -130,4 +130,6 @@ app:
     evaluation:
       tenant-id: local-dev
 
-
+logging:
+  level:
+    org.springframework.security: DEBUG
