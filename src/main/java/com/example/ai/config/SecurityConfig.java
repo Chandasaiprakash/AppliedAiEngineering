@@ -58,6 +58,9 @@ public class SecurityConfig {
                                 "/api/v1/agents/banking/ask")
                         .hasAuthority("SCOPE_ai.use")
 
+                        .requestMatchers(HttpMethod.POST, "/api/v1/agents/ask")
+                        .hasAuthority("SCOPE_ai.use")
+
                         .requestMatchers("/api/rag/evaluate")
                         .hasAuthority("SCOPE_rag.evaluate")
 
