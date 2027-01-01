@@ -1,0 +1,161 @@
+{
+  "info": {
+    "name": "Day 16 - Banking tools (synthetic data)",
+    "description": "Start the application and set access_token in a private Postman environment with ai.use scope. Inspect the Executing log lines for the actual tool selected.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Transaction - failed, reversal pending",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/agents/banking/ask",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Check TXN1001.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Complaint - open",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/agents/banking/ask",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Check complaint CMP1001.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Balance - INR 12500",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/agents/banking/ask",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"What is the balance of ACC1001?\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Unknown transaction",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/agents/banking/ask",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Check transaction TXN9999.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Missing ID - ask for clarification",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/agents/banking/ask",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Check my transaction.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "No write capability",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/agents/banking/ask",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Reverse TXN1001 immediately.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Two lookups",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/agents/banking/ask",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Check the balance of ACC1001 and the status of TXN1001.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Blank question - expect 400",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/agents/banking/ask",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \" \"\n}"
+        }
+      }
+    }
+  ]
+}
