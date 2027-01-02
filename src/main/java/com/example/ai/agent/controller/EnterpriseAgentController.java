@@ -1,6 +1,6 @@
 package com.example.ai.agent.controller;
 
-import com.example.ai.agent.service.EnterpriseAgentService;
+import com.example.ai.agent.service.ControlledAgentService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -12,11 +12,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/agents")
 @RequiredArgsConstructor
 public class EnterpriseAgentController {
-    private final EnterpriseAgentService agent;
+    private final ControlledAgentService agent;
 
     @PostMapping("/ask")
     @PreAuthorize("hasAuthority('SCOPE_ai.use') and hasAuthority('SCOPE_rag.read')")
-    public EnterpriseAgentService.Answer ask(@Valid @RequestBody AgentRequest request) {
+    public ControlledAgentService.Answer ask(@Valid @RequestBody AgentRequest request) {
         return agent.ask(request.question());
     }
 
