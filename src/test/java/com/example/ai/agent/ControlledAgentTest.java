@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.*;
 import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.document.Document;
 import org.springframework.http.HttpStatus;
@@ -37,7 +36,6 @@ class ControlledAgentTest {
     private ControlledAgentService agent;
 
     @BeforeEach void setup() {
-        when(model.getOptions()).thenReturn(OllamaChatOptions.builder().model("qwen3:1.7b").build());
         var auth = new ToolAuthorizationService();
         var users = mock(CurrentUserService.class);
         when(users.getCurrentUser()).thenReturn(user);
@@ -52,42 +50,56 @@ class ControlledAgentTest {
         when(jobs.status(job,user)).thenReturn(new DocumentIngestionResponse(job,"d","Credit-Card-Policy.pdf",status,1,84));
     }
 
-    @Test void originalJobOnlyResponseCannotFinishTwoTasks() {
-        when(model.call(any(Prompt.class))).thenReturn(text("Job complete."),text("Five days [S1]"));
+    @Test void combinedRequestUsesOneModelCallForSynthesisOnly() {
+        when(model.call(any(Prompt.class))).thenReturn(text("Five days [S1]"));
         var r = agent.ask(both);
         assertThat(r.outcome()).isEqualTo(COMPLETED);
         assertThat(r.answer()).contains("84","Five days [S1]");
         assertThat(r.sources()).containsEntry("S1","atm.pdf (p. 13)");
         assertThat(r.steps()).containsExactly("JOB_COMPLETED","POLICY_FOUND","CITATIONS_VALID");
-        var calls = ArgumentCaptor.forClass(Prompt.class);
-        verify(model,times(2)).call(calls.capture());
-        var options = (OllamaChatOptions) calls.getAllValues().getFirst().getOptions();
-        assertThat(options.getModel()).isEqualTo("qwen3:1.7b");
-        assertThat(options.getToolCallbacks()).hasSize(2);
-        verify(jobs).status(job,user);
-        verify(search).retrieve(user,query,5,RERANKED);
+        var prompt = ArgumentCaptor.forClass(Prompt.class);
+        var order = inOrder(jobs, search, model);
+        order.verify(jobs).status(job, user);
+        order.verify(search).retrieve(user, query, 5, RERANKED);
+        order.verify(model).call(prompt.capture());
+        verifyNoMoreInteractions(jobs, search, model);
+        assertThat(prompt.getValue().getInstructions().getLast().getText())
+                .containsOnlyOnce("[S1]").contains(query, "Example reversal period")
+                .doesNotContain(job.toString(), "Credit-Card-Policy.pdf");
     }
 
-    @Test void duplicateToolProposalCannotChangeArgumentsOrRepeatSearch() {
-        var call = new AssistantMessage.ToolCall("id","function","search_knowledge_base","{\"query\":\"unrelated\"}");
-        var proposal = AssistantMessage.builder().content("").toolCalls(List.of(call,call)).build();
-        when(model.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of(new Generation(proposal))),
-                text("Five days"),text("Five days [S1]"));
+    @Test void independentPendingJobStillSearchesWithoutOrderingCall() {
+        status("PROCESSING");
+        when(model.call(any(Prompt.class))).thenReturn(text("Five days [S1]"));
         var r = agent.ask(both);
-        assertThat(r.steps()).containsExactly("POLICY_FOUND","JOB_COMPLETED","DRAFT_REJECTED","CITATIONS_VALID");
+        assertThat(r.steps()).containsExactly("JOB_PROCESSING", "POLICY_FOUND", "CITATIONS_VALID");
+        verify(model).call(any(Prompt.class));
+        verify(search).retrieve(user, query, 5, RERANKED);
+    }
+
+    @Test void combinedRequestWithoutEvidenceUsesNoModel() {
+        var r = agent.ask("Check job " + job + " and find the refund policy.");
+        assertThat(r.job().chunkCount()).isEqualTo(84);
+        assertThat(r.outcome()).isEqualTo(NO_EVIDENCE);
+        verifyNoInteractions(model);
+    }
+
+    @Test void citationRepairDoesNotRepeatLookups() {
+        when(model.call(any(Prompt.class))).thenReturn(text("Five days"), text("Five days [S1]"));
+        var r = agent.ask(both);
+        assertThat(r.steps()).containsExactly("JOB_COMPLETED","POLICY_FOUND","DRAFT_REJECTED","CITATIONS_VALID");
         verify(search).retrieve(user,query,5,RERANKED);
         verify(jobs).status(job,user);
-        verify(model,times(3)).call(any(Prompt.class));
-        verify(model).getOptions();
+        verify(model,times(2)).call(any(Prompt.class));
         verifyNoMoreInteractions(search,jobs,model);
     }
 
     @Test void twoBadDraftsStopAndKeepVerifiedJob() {
-        when(model.call(any(Prompt.class))).thenReturn(text("Done"),text("wrong [S8]"),text("uncited claim"));
+        when(model.call(any(Prompt.class))).thenReturn(text("wrong [S8]"),text("uncited claim"));
         var r = agent.ask(both);
         assertThat(r.outcome()).isEqualTo(UNVERIFIED);
         assertThat(r.answer()).contains("84").doesNotContain("wrong","uncited claim");
-        verify(model,times(3)).call(any(Prompt.class));
+        verify(model,times(2)).call(any(Prompt.class));
         verify(search).retrieve(user,query,5,RERANKED);
     }
 
@@ -102,12 +114,13 @@ class ControlledAgentTest {
         when(model.call(any(Prompt.class))).thenReturn(text("Five days [S1]"));
         var r = agent.ask("Check job " + job + " and if completed, find the ATM reversal policy.");
         assertThat(r.outcome()).isEqualTo(COMPLETED);
+        verify(model).call(any(Prompt.class));
         assertThat(r.steps()).containsExactly("JOB_COMPLETED","POLICY_FOUND","CITATIONS_VALID");
     }
 
     @Test void inaccessibleJobDoesNotBlockIndependentPolicy() {
         when(jobs.status(job,user)).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
-        when(model.call(any(Prompt.class))).thenReturn(text("Done"),text("Five days [S1]"));
+        when(model.call(any(Prompt.class))).thenReturn(text("Five days [S1]"));
         var r = agent.ask(both);
         assertThat(r.outcome()).isEqualTo(PARTIAL);
         assertThat(r.answer()).contains("No accessible job","Five days").doesNotContain("Credit-Card");
