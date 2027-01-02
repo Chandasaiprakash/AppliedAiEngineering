@@ -111,6 +111,7 @@ public class ControlledAgentService {
                     new UserMessage(input.toString())));
             var generation = response == null ? null : response.getResult();
             String text = generation == null || generation.getOutput() == null ? null : generation.getOutput().getText();
+
             if (text != null && "INSUFFICIENT_EVIDENCE".equalsIgnoreCase(text.strip())) {
                 steps.add("ABSTAINED");
                 return null;
